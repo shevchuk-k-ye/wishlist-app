@@ -13,7 +13,7 @@ body {
   font-family: "Lora", serif;
   line-height: 1.5;
   color: #2b1309;
-  background-color: #FFF8F3;
+  background-color: #fff8f3;
 }
 
 h1 {
@@ -31,8 +31,8 @@ h3 {
 }
 
 header {
-  background-color: #D55B5E;
-  color: #5C2C16;
+  background-color: #d55b5e;
+  color: #5c2c16;
   padding: 20px;
   text-align: center;
   display: flex;
@@ -51,7 +51,7 @@ header nav {
 }
 header nav a {
   margin: 0 10px;
-  color: #5C2C16;
+  color: #5c2c16;
   text-decoration: none;
   font-size: 1.3rem;
   font-weight: 700;
@@ -64,7 +64,7 @@ main {
   margin: 20px auto;
   padding: 0 20px;
 }
-section{
+section {
   margin-top: 70px;
   margin-bottom: 70px;
 }
@@ -83,14 +83,14 @@ label {
 
 article.card {
   padding: 25px;
-  border: 2px #D55B5E;
+  border: 2px #d55b5e;
   border-radius: 10px;
   margin-bottom: 12px;
-  background-color: #D55B5E;
+  background-color: #d55b5e;
 }
 
 .card.priority-high {
-  border-left: 5px solid #5C2C16;
+  border-left: 5px solid #5c2c16;
 }
 
 article.purchased {
@@ -120,26 +120,26 @@ article.purchased h3 {
   margin: 4px 0;
 }
 .buttonAdd {
-color:#FFF8F3;
-font-size: 2rem;
-display: flex;
-align-items: center;
-justify-content: center;
+  color: #fff8f3;
+  font-size: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
-/* Щоб додавати нові бажання було приємно, обрали насичений 
+  /* Щоб додавати нові бажання було приємно, обрали насичений 
 червоний колір, який гармонійно контрастує із загальною палітрою та 
 одразу привертає увагу користувача.
 Він інтуїтивно сигналізує про головну дію, знижує когнітивне навантаження 
 при пошуку елемента керування та робить процес взаємодії з формою 
-комфортнішим і живішим. */ 
-background-color: #d9022a; 
-border-radius: 40px; 
-margin: 10px;
-border: none;
-padding: 1em 1em; 
-cursor: pointer;
-width: 20px;
-height: 20px;
+комфортнішим і живішим. */
+  background-color: #d9022a;
+  border-radius: 40px;
+  margin: 10px;
+  border: none;
+  padding: 1em 1em;
+  cursor: pointer;
+  width: 20px;
+  height: 20px;
 }
 
 /*Плавний перехід у глибокий темний відтінок червоного під час наведення
@@ -147,15 +147,15 @@ height: 20px;
 фізичного відгуку, підвищує інтуїтивну зрозумілість елемента як клікабельного,
 зменшує ймовірність помилкових кліків та перетворює рутинне додавання записів
 на задоволення, повністю забезпечуючи зручність та приємність користування.*/
-.buttonAdd:hover { 
-background-color: #bc0023; 
-color:#FFF8F3;
+.buttonAdd:hover {
+  background-color: #bc0023;
+  color: #fff8f3;
 }
 
 aside {
   font-size: 1.8rem;
   font-weight: 500;
-  background-color: #D55B5E;
+  background-color: #d55b5e;
   border: none;
   border-radius: 10px;
   padding: 20px;
@@ -190,9 +190,9 @@ footer {
     margin: 40px auto;
     padding: 0 30px;
   }
-
-  .buttonReload {
-  background-color: #D55B5E;
+}
+.buttonReload {
+  background-color: #d55b5e;
   color: #2b1309;
   border: none;
   border-radius: 10px;
@@ -205,14 +205,14 @@ footer {
 
 .buttonReload:hover {
   background-color: #bc0023;
-  color: #FFF8F3;
+  color: #fff8f3;
 }
-  /* Стилі для спінера завантаження */
+/* Стилі для спінера завантаження */
 .spinner {
   width: 40px;
   height: 40px;
   border: 4px solid #f3f3f3;
-  border-top: 4px solid #D55B5E;
+  border-top: 4px solid #d55b5e;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin: 40px auto;
@@ -227,7 +227,10 @@ footer {
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }

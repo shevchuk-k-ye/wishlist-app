@@ -6,11 +6,135 @@ const wishArray = [
 ];
 
 const listContainer = document.querySelector("#wishlist");
-const totalPrice = document.querySelector('#total-price');
-const reloadBtn = document.querySelector('#reload-btn');
+const totalPrice = document.querySelector("#total-price");
+const reloadBtn = document.querySelector("#reload-btn");
 
 // Посилання на публічний API
-const API_URL = 'https://jsonplaceholder.typicode.com/todos?userId=2';
+const API_URL = "https://jsonplaceholder.typicode.com/todos?userId=2";
+
+const WishItem = {
+  props: ["id", "name", "price", "priority", "completed"],
+  emits: ["toggle"],
+  template: `
+    <article
+      class="card"
+      :class="{ purchased: completed, 'priority-high': priority === 'високий' }"
+    >
+      <h3 class="cardName">{{ name }}</h3>
+      <p class="cardPrice">{{ price }} грн</p>
+      <p class="cardPriority">Пріоритет: {{ priority }}</p>
+    
+      <label class="cardCheckbox">
+        <input
+          type="checkbox"
+          :checked="completed"
+          @change="$emit('toggle', id)"
+        />
+        Придбано
+      </label>
+    </article>
+  `,
+};
+
+Vue.createApp({
+  components: { WishItem },
+
+  data() {
+    return {
+      wishes: [
+        {
+          id: 1,
+          name: "Блиск для губ",
+          price: 400,
+          priority: "високий",
+          completed: false,
+        },
+        {
+          id: 2,
+          name: "Книга",
+          price: 500,
+          priority: "середній",
+          completed: false,
+        },
+        {
+          id: 3,
+          name: "Цукерки",
+          price: 100,
+          priority: "низький",
+          completed: false,
+        },
+      ],
+      isLoading: false,
+      errorMessage: "",
+      newTitle: "",
+      newPrice: "",
+      newPriority: "низький",
+    };
+  },
+
+  methods: {
+    // Обробник події toggle
+    toggleWish(id) {
+      const wish = this.wishes.find((item) => item.id === id);
+      if (wish) {
+        wish.completed = !wish.completed;
+      }
+    },
+
+    addWish() {
+      if (!this.newTitle || this.newPrice === "" || this.newPrice < 0) return;
+
+      this.wishes.push({
+        id: Date.now(),
+        name: this.newTitle,
+        price: Number(this.newPrice),
+        priority: this.newPriority,
+        completed: false,
+      });
+      this.newTitle = "";
+      this.newPrice = "";
+      this.newPriority = "низький";
+    },
+
+    async fetchWishes() {
+      this.isLoading = true;
+      this.errorMessage = "";
+      try {
+        const response = await fetch(API_URL);
+        if (!response.ok) {
+          throw new Error(`Сервер відповів кодом ${response.status}`);
+        }
+        const data = await response.json();
+
+        this.wishes = data.map((item) => ({
+          id: item.id,
+          name: item.title,
+          completed: item.completed,
+          price: 100,
+          priority: "низький",
+        }));
+      } catch (error) {
+        console.error("Деталі помилки:", error);
+        this.errorMessage = "Список бажань недоступний офлайн";
+      } finally {
+        this.isLoading = false;
+      }
+    },
+  },
+
+  computed: {
+    totalSum() {
+      return this.wishes.reduce((sum, wish) => sum + wish.price, 0);
+    },
+  },
+
+  async mounted() {
+    this.fetchWishes();
+  },
+}).mount("#app");
+
+/* Функцію рендеру замінено компонентом. Також випадаючий список
+пріоритетностей 
 
 //функція рендеру сторінки
 function renderWishlist(array) {
@@ -110,6 +234,7 @@ if (reloadBtn) {
   });
 }
 
+
 // Обробник події change через делегування для 
 // зміни пріоритету вже доданого елемента
 listContainer.addEventListener('change', (event) => {
@@ -126,24 +251,25 @@ listContainer.addEventListener('change', (event) => {
     } 
   }
 });
+*/
 
 //Валідація ціни на від'ємне значення
-const priceInput = document.querySelector('#price');
-priceInput.addEventListener('input', () => {
-  if (priceInput.value !== '' && Number(priceInput.value) < 0) {
+const priceInput = document.querySelector("#price");
+priceInput.addEventListener("input", () => {
+  if (priceInput.value !== "" && Number(priceInput.value) < 0) {
     priceInput.setCustomValidity("Ціна має бути невід’ємною!");
   } else {
-    priceInput.setCustomValidity('');
+    priceInput.setCustomValidity("");
   }
 });
-
-// Обробник сабміту форми, додавання нового бажання в 
+/*
+// Обробник сабміту форми, додавання нового бажання в
 // масив та перерендер без перезавантаження
-const form = document.querySelector('#wish-form');
-form.addEventListener('submit', (event) => {
+const form = document.querySelector("#wish-form");
+form.addEventListener("submit", (event) => {
   event.preventDefault();
-  const titleInput = document.querySelector('#title');
-  const prioritySelect = document.querySelector('#priority');
+  const titleInput = document.querySelector("#title");
+  const prioritySelect = document.querySelector("#priority");
 
   const title = titleInput.value.trim();
   const price = Number(priceInput.value);
@@ -152,16 +278,15 @@ form.addEventListener('submit', (event) => {
   const newWish = {
     title: title,
     price: price,
-    priority: priority
+    priority: priority,
   };
-  
+
   wishArray.push(newWish);
 
   renderWishlist(wishArray);
   form.reset();
 });
-
-
+*/
 function calculateTotal(array) {
   let sum = 0;
   for (const wish of array) {
@@ -196,4 +321,3 @@ for (const wish of wishArray) {
     console.log(`${wish.title} is affordable`);
   } else console.log(`${wish.title} is too expensive`);
 }
-
