@@ -255,3 +255,65 @@ footer {
     transform: rotate(360deg);
   }
 }
+
+/* Блок введення накопиченої суми в aside */
+.savings-box {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.savings-box label {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.savings-box input {
+  padding: 8px 10px;
+  border: 2px solid #5c2c16;
+  border-radius: 8px;
+  background-color: #fff8f3;
+  color: #2b1309;
+  font-family: "Lora", serif;
+  font-size: 1.1rem;
+  width: 100%;
+}
+
+/* Прогрес-бар «накопичено на купівлю» всередині картки */
+.progress-wrapper {
+  margin: 12px 0;
+  text-align: left;
+}
+
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+/* Трек прогрес-бару накопичень у картці бажання */
+.progress-bar {
+  width: 100%;
+  height: 12px;
+  background-color: #fff8f3;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #5c2c16;
+}
+
+/* Заповнення прогрес-бару з плавною CSS-анімацією
+ зміни ширини та кольору */
+.progress-bar__fill {
+  height: 100%;
+  width: 0%;
+  background-color: #5c2c16;
+  border-radius: 999px;
+  transition: width 0.45s ease-out, background-color 0.3s ease;
+}
+/* Колір заповнення при досягненні 100% накопичень */
+.progress-bar__fill--complete {
+  background-color: #2f7d32;
+}

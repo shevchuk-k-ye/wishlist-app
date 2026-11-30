@@ -18,9 +18,38 @@ const DB_VERSION = 1;
 const STORE_NAME = "wishes";
 const MIGRATION_FLAG = "wishlistMigratedToIDB";
 
+// Ключ для збереження накопиченої суми в localStorage
+const SAVINGS_STORAGE_KEY = "wishlistSavedAmount";
+// Зчитує початкову накопичену суму з localStorage
+const rawSaved = localStorage.getItem(SAVINGS_STORAGE_KEY);
+const initialSaved =
+  rawSaved !== null && Number(rawSaved) >= 0 ? Number(rawSaved) : 0;
+
 const WishItem = {
-  props: ["id", "title", "price", "priority", "url", "purchased"],
+  props: [
+    "id",
+    "title",
+    "price",
+    "priority",
+    "url",
+    "purchased",
+    "savedAmount",
+  ],
   emits: ["toggle", "delete"],
+  computed: {
+    // Обчислює відсоток накопичення на товар з його ціни,
+    //  статусу та накопиченої суми
+    progressPercent() {
+      if (this.purchased) return 100;
+      const priceNum = Number(this.price);
+      const savedNum = Number(this.savedAmount);
+      if (!priceNum || priceNum <= 0 || !savedNum || savedNum <= 0) return 0;
+      return Math.min(
+        100,
+        Math.max(0, Math.round((savedNum / priceNum) * 100)),
+      );
+    },
+  },
   template: `
     <article
       class="card"
@@ -32,6 +61,20 @@ const WishItem = {
       <p v-if="url" class="cardUrl">
         <a :href="url" target="_blank" rel="noopener noreferrer">Переглянути товар</a>
       </p>
+
+      <div class="progress-wrapper">
+        <div class="progress-info">
+          <span>Накопичено:</span>
+          <span>{{ progressPercent }}%</span>
+        </div>
+        <div class="progress-bar">
+          <div
+            class="progress-bar__fill"
+            :class="{ 'progress-bar__fill--complete': progressPercent === 100 }"
+            :style="{ width: progressPercent + '%' }"
+          ></div>
+        </div>
+      </div>
 
       <label class="cardCheckbox">
         <input
@@ -48,7 +91,6 @@ const WishItem = {
     </article>
   `,
 };
-
 Vue.createApp({
   components: { WishItem },
 
@@ -61,7 +103,17 @@ Vue.createApp({
       newPrice: "",
       newPriority: "низький",
       newUrl: "",
+      savedAmount: initialSaved,
     };
+  },
+  watch: {
+    // Зберігає оновлену накопичену суму в localStorage
+    // при її зміні користувачем
+    savedAmount(newVal) {
+      const safeValue =
+        newVal === "" || Number(newVal) < 0 ? 0 : Number(newVal);
+      localStorage.setItem(SAVINGS_STORAGE_KEY, String(safeValue));
+    },
   },
 
   methods: {
@@ -162,7 +214,8 @@ Vue.createApp({
       this.wishes = items;
     } catch (error) {
       console.error("Помилка завантаження з IndexedDB:", error);
-      this.errorMessage = "Не вдалося завантажити список бажань із локальної бази";
+      this.errorMessage =
+        "Не вдалося завантажити список бажань із локальної бази";
     } finally {
       this.isLoading = false;
     }
@@ -183,7 +236,7 @@ function loadFromLocalStorage() {
   }
 }
 
-// Відкриває базу даних IndexedDB та створює 
+// Відкриває базу даних IndexedDB та створює
 // сховище об'єктів при першому створенні або оновленні версії
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -246,7 +299,11 @@ async function migrateFromLocalStorage() {
   const existingWishes = await getAllWishes();
   const legacyWishes = loadFromLocalStorage();
 
-  if (existingWishes.length === 0 && Array.isArray(legacyWishes) && legacyWishes.length > 0) {
+  if (
+    existingWishes.length === 0 &&
+    Array.isArray(legacyWishes) &&
+    legacyWishes.length > 0
+  ) {
     for (const wish of legacyWishes) {
       await putWish({
         id: wish.id,
