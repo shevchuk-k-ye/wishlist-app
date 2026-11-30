@@ -225,6 +225,27 @@ footer {
   color: #bc0023;
   grid-column: 1 / -1;
 }
+.buttonDelete {
+  display: block;
+  margin: 12px auto 0;
+  padding: 6px 14px;
+  background-color: #5c2c16;
+  color: #fff8f3;
+  border: none;
+  border-radius: 8px;
+  font-family: "Lora", serif;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.buttonDelete:hover {
+  background-color: #2b1309;
+}
+.cardUrl a {
+  color: #2b1309;
+  font-weight: 600;
+  text-decoration: underline;
+}
 
 @keyframes spin {
   0% {

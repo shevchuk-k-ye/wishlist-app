@@ -59,6 +59,16 @@
                 <option value="високий">Високий</option>
               </select>
             </div>
+            <div>
+              <label for="url">Посилання на товар (необов'язково)</label>
+              <input
+                type="url"
+                id="url"
+                name="url"
+                placeholder="https://example.com"
+                v-model.trim="newUrl"
+              />
+            </div>
 
             <button type="submit" class="buttonAdd">+</button>
           </form>
@@ -87,11 +97,13 @@
               v-for="wish in wishes"
               :key="wish.id"
               :id="wish.id"
-              :name="wish.name"
+              :title="wish.title"
               :price="wish.price"
               :priority="wish.priority"
-              :completed="wish.completed"
+              :url="wish.url"
+              :purchased="wish.purchased"
               @toggle="toggleWish"
+              @delete="deleteWish"
             ></wish-item>
           </div>
         </section>

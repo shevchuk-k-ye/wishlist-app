@@ -12,26 +12,39 @@ const reloadBtn = document.querySelector("#reload-btn");
 // Посилання на публічний API
 const API_URL = "https://jsonplaceholder.typicode.com/todos?userId=2";
 
+const STORAGE_KEY = "wishlistItems";
+const DB_NAME = "WishlistDB";
+const DB_VERSION = 1;
+const STORE_NAME = "wishes";
+const MIGRATION_FLAG = "wishlistMigratedToIDB";
+
 const WishItem = {
-  props: ["id", "name", "price", "priority", "completed"],
-  emits: ["toggle"],
+  props: ["id", "title", "price", "priority", "url", "purchased"],
+  emits: ["toggle", "delete"],
   template: `
     <article
       class="card"
-      :class="{ purchased: completed, 'priority-high': priority === 'високий' }"
+      :class="{ purchased: purchased, 'priority-high': priority === 'високий' }"
     >
-      <h3 class="cardName">{{ name }}</h3>
+      <h3 class="cardName">{{ title }}</h3>
       <p class="cardPrice">{{ price }} грн</p>
       <p class="cardPriority">Пріоритет: {{ priority }}</p>
-    
+      <p v-if="url" class="cardUrl">
+        <a :href="url" target="_blank" rel="noopener noreferrer">Переглянути товар</a>
+      </p>
+
       <label class="cardCheckbox">
         <input
           type="checkbox"
-          :checked="completed"
+          :checked="purchased"
           @change="$emit('toggle', id)"
         />
         Придбано
       </label>
+
+      <button type="button" class="buttonDelete" @click="$emit('delete', id)">
+        Видалити
+      </button>
     </article>
   `,
 };
@@ -41,59 +54,57 @@ Vue.createApp({
 
   data() {
     return {
-      wishes: [
-        {
-          id: 1,
-          name: "Блиск для губ",
-          price: 400,
-          priority: "високий",
-          completed: false,
-        },
-        {
-          id: 2,
-          name: "Книга",
-          price: 500,
-          priority: "середній",
-          completed: false,
-        },
-        {
-          id: 3,
-          name: "Цукерки",
-          price: 100,
-          priority: "низький",
-          completed: false,
-        },
-      ],
+      wishes: [],
       isLoading: false,
       errorMessage: "",
       newTitle: "",
       newPrice: "",
       newPriority: "низький",
+      newUrl: "",
     };
   },
 
   methods: {
-    // Обробник події toggle
-    toggleWish(id) {
+    // Позначення «куплено»
+    async toggleWish(id) {
       const wish = this.wishes.find((item) => item.id === id);
-      if (wish) {
-        wish.completed = !wish.completed;
-      }
+      if (!wish) return;
+
+      const updatedWish = {
+        ...wish,
+        purchased: !wish.purchased,
+      };
+
+      await putWish(updatedWish);
+      this.wishes = await getAllWishes();
     },
 
-    addWish() {
+    // Додавання нового бажання в IndexedDB та оновлення списку
+    async addWish() {
       if (!this.newTitle || this.newPrice === "" || this.newPrice < 0) return;
 
-      this.wishes.push({
+      const newWish = {
         id: Date.now(),
-        name: this.newTitle,
+        title: this.newTitle,
         price: Number(this.newPrice),
         priority: this.newPriority,
-        completed: false,
-      });
+        url: this.newUrl,
+        purchased: false,
+      };
+
+      await putWish(newWish);
+      this.wishes = await getAllWishes();
+
       this.newTitle = "";
       this.newPrice = "";
       this.newPriority = "низький";
+      this.newUrl = "";
+    },
+
+    // Видалення бажання зі списку та з IndexedDB
+    async deleteWish(id) {
+      await deleteWishFromDB(id);
+      this.wishes = await getAllWishes();
     },
 
     async fetchWishes() {
@@ -106,13 +117,17 @@ Vue.createApp({
         }
         const data = await response.json();
 
-        this.wishes = data.map((item) => ({
-          id: item.id,
-          name: item.title,
-          completed: item.completed,
-          price: 100,
-          priority: "низький",
-        }));
+        for (const item of data) {
+          await putWish({
+            id: item.id,
+            title: item.title,
+            purchased: item.completed,
+            price: 100,
+            priority: "низький",
+            url: "",
+          });
+        }
+        this.wishes = await getAllWishes();
       } catch (error) {
         console.error("Деталі помилки:", error);
         this.errorMessage = "Список бажань недоступний офлайн";
@@ -129,9 +144,134 @@ Vue.createApp({
   },
 
   async mounted() {
-    this.fetchWishes();
+    this.isLoading = true;
+    this.errorMessage = "";
+    try {
+      await migrateFromLocalStorage();
+      let items = await getAllWishes();
+
+      // Якщо база ще порожня (перший запуск), додаємо початкові записи
+      if (items.length === 0) {
+        const defaults = [];
+        for (const item of defaults) {
+          await putWish(item);
+        }
+        items = await getAllWishes();
+      }
+
+      this.wishes = items;
+    } catch (error) {
+      console.error("Помилка завантаження з IndexedDB:", error);
+      this.errorMessage = "Не вдалося завантажити список бажань із локальної бази";
+    } finally {
+      this.isLoading = false;
+    }
   },
 }).mount("#app");
+
+function saveToLocalStorage(items) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
+function loadFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (error) {
+    console.error("Пошкоджені дані в localStorage:", error);
+    return [];
+  }
+}
+
+// Відкриває базу даних IndexedDB та створює 
+// сховище об'єктів при першому створенні або оновленні версії
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error("IndexedDB не доступна"));
+      return;
+    }
+
+    let request;
+    try {
+      request = indexedDB.open(DB_NAME, DB_VERSION);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+
+    request.onupgradeneeded = (event) => {
+      const db = event.target.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: "id" });
+      }
+    };
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Отримати всі бажання з бд (транзакція readonly)
+async function getAllWishes() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readonly");
+    const request = tx.objectStore(STORE_NAME).getAll();
+
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+// Додати або оновити бажання
+//за id (транзакція readwrite)
+async function putWish(wish) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).put(wish);
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// Виконує одноразове перенесення даних із localStorage у
+// IndexedDB та встановлює прапорець міграції
+async function migrateFromLocalStorage() {
+  if (localStorage.getItem(MIGRATION_FLAG) === "true") {
+    return;
+  }
+
+  const existingWishes = await getAllWishes();
+  const legacyWishes = loadFromLocalStorage();
+
+  if (existingWishes.length === 0 && Array.isArray(legacyWishes) && legacyWishes.length > 0) {
+    for (const wish of legacyWishes) {
+      await putWish({
+        id: wish.id,
+        title: wish.title,
+        price: Number(wish.price) || 0,
+        priority: wish.priority || "низький",
+        url: wish.url || "",
+        purchased: Boolean(wish.purchased),
+      });
+    }
+  }
+
+  localStorage.setItem(MIGRATION_FLAG, "true");
+}
+// Видалити бажання за його id (транзакція readwrite)
+async function deleteWishFromDB(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    tx.objectStore(STORE_NAME).delete(id);
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
 
 /* Функцію рендеру замінено компонентом. Також випадаючий список
 пріоритетностей 
