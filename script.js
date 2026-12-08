@@ -25,6 +25,56 @@ const rawSaved = localStorage.getItem(SAVINGS_STORAGE_KEY);
 const initialSaved =
   rawSaved !== null && Number(rawSaved) >= 0 ? Number(rawSaved) : 0;
 
+// Таблиця маршрутів клієнтського роутера
+const routes = [
+  { path: "/", view: getAllWishesView },
+  { path: "/purchased", view: getPurchasedWishesView },
+  { path: "/wishes/:id", view: getWishDetailView },
+];
+
+function getAllWishesView(wishes) {
+  return wishes;
+}
+
+function getPurchasedWishesView(wishes) {
+  return wishes.filter((wish) => Boolean(wish.purchased));
+}
+
+function getWishDetailView(wishes, id) {
+  return wishes.find((wish) => String(wish.id) === String(id)) || null;
+}
+
+function normalizePath(path) {
+  if (!path || path === "/index.html") {
+    return "/";
+  }
+  return path;
+}
+
+function matchRoute(path) {
+  const pathParts = path.split("/").filter(Boolean);
+
+  for (const route of routes) {
+    const routeParts = route.path.split("/").filter(Boolean);
+
+    if (routeParts.length !== pathParts.length) continue;
+    const params = {};
+    const isMatch = routeParts.every((part, i) => {
+      if (part.startsWith(":")) {
+        const paramName = part.slice(1);
+        params[paramName] = pathParts[i];
+        return true;
+      }
+      return part === pathParts[i];
+    });
+
+    if (isMatch) {
+      return { view: route.view, params };
+    }
+  }
+  return null;
+}
+
 const WishItem = {
   props: [
     "id",
@@ -56,6 +106,9 @@ const WishItem = {
       :class="{ purchased: purchased, 'priority-high': priority === 'високий' }"
     >
       <h3 class="cardName">{{ title }}</h3>
+      <p class="cardDetailLink">
+        <a :href="'/wishes/' + id" data-link>Деталі бажання</a>
+      </p>
       <p class="cardPrice">{{ price }} грн</p>
       <p class="cardPriority">Пріоритет: {{ priority }}</p>
       <p v-if="url" class="cardUrl">
@@ -104,6 +157,7 @@ Vue.createApp({
       newPriority: "низький",
       newUrl: "",
       savedAmount: initialSaved,
+      currentPath: normalizePath(window.location.pathname),
     };
   },
   watch: {
@@ -117,6 +171,18 @@ Vue.createApp({
   },
 
   methods: {
+    navigate(path) {
+      const targetPath = normalizePath(path);
+      if (
+        this.currentPath === targetPath &&
+        window.location.pathname === targetPath
+      ) {
+        return;
+      }
+      history.pushState(null, "", targetPath);
+      this.currentPath = targetPath;
+    },
+
     // Позначення «куплено»
     async toggleWish(id) {
       const wish = this.wishes.find((item) => item.id === id);
@@ -190,8 +256,39 @@ Vue.createApp({
   },
 
   computed: {
+    isDetailRoute() {
+      return Boolean(
+        this.matchedRoute && this.matchedRoute.view === getWishDetailView,
+      );
+    },
+
+    isNotFoundRoute() {
+      return !this.matchedRoute;
+    },
+
     totalSum() {
       return this.wishes.reduce((sum, wish) => sum + wish.price, 0);
+    },
+    matchedRoute() {
+      return matchRoute(this.currentPath);
+    },
+
+    visibleWishes() {
+      if (!this.matchedRoute) return [];
+      if (this.matchedRoute.view === getAllWishesView) {
+        return getAllWishesView(this.wishes);
+      }
+      if (this.matchedRoute.view === getPurchasedWishesView) {
+        return getPurchasedWishesView(this.wishes);
+      }
+      return [];
+    },
+
+    selectedWish() {
+      if (!this.matchedRoute || this.matchedRoute.view !== getWishDetailView) {
+        return null;
+      }
+      return getWishDetailView(this.wishes, this.matchedRoute.params.id);
     },
   },
 
@@ -219,6 +316,22 @@ Vue.createApp({
     } finally {
       this.isLoading = false;
     }
+
+    const vm = this;
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest("a[data-link]");
+      if (!link) return;
+
+      const href = link.getAttribute("href");
+      if (!href || !href.startsWith("/")) return;
+
+      event.preventDefault();
+      vm.navigate(href);
+    });
+
+    window.addEventListener("popstate", () => {
+      vm.currentPath = normalizePath(window.location.pathname);
+    });
   },
 }).mount("#app");
 

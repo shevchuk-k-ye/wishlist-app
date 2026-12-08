@@ -317,3 +317,43 @@ footer {
 .progress-bar__fill--complete {
   background-color: #2f7d32;
 }
+.cardDetailLink {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+}
+
+.cardDetailLink a {
+  display: inline-block;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background-color: #f3f4f6;
+  color: inherit;
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.cardDetailLink a:hover {
+  background-color: #e5e7eb;
+  transform: translateX(-2px);
+}
+
+.wish-detail {
+  grid-column: 1 / -1;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px;
+}
+
+.wish-detail .cardStatus {
+  margin: 8px 0;
+  font-weight: 500;
+}
+.not-found {
+  grid-column: 1 / -1;
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 24px;
+}

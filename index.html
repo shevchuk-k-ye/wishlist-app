@@ -18,8 +18,9 @@
     <header>
       <h1>Список бажань</h1>
       <nav>
+        <a href="/" data-link>Усі бажання</a>
+        <a href="/purchased" data-link>Куплені</a>
         <a href="#new">Додати бажання</a>
-        <a href="#list">Мої бажання</a>
       </nav>
     </header>
 
@@ -92,20 +93,60 @@
             <p v-else-if="errorMessage" class="error-message">
               {{ errorMessage }}
             </p>
-            <wish-item
-              v-else
-              v-for="wish in wishes"
-              :key="wish.id"
-              :id="wish.id"
-              :title="wish.title"
-              :price="wish.price"
-              :priority="wish.priority"
-              :url="wish.url"
-              :purchased="wish.purchased"
-              :saved-amount="savedAmount"
-              @toggle="toggleWish"
-              @delete="deleteWish"
-            ></wish-item>
+            <template v-else>
+              <div v-if="isNotFoundRoute" class="card not-found">
+                <h3 class="cardName">404 — Сторінку не знайдено</h3>
+                <p>За вказаною адресою немає такої сторінки.</p>
+                <p class="cardDetailLink">
+                  <a href="/" data-link>Повернутися на головну</a>
+                </p>
+              </div>
+
+              <div v-else-if="isDetailRoute" class="card wish-detail">
+                <template v-if="selectedWish">
+                  <p class="cardDetailLink">
+                    <a href="/" data-link>← Назад до списку</a>
+                  </p>
+                  <h3 class="cardName">{{ selectedWish.title }}</h3>
+                  <p class="cardPrice">{{ selectedWish.price }} грн</p>
+                  <p class="cardPriority">
+                    Пріоритет: {{ selectedWish.priority }}
+                  </p>
+                  <p class="cardStatus">
+                    Статус:
+                    {{ selectedWish.purchased ? "Придбано" : "Ще не придбано" }}
+                  </p>
+                  <p v-if="selectedWish.url" class="cardUrl">
+                    <a
+                      :href="selectedWish.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >Переглянути товар</a
+                    >
+                  </p>
+                </template>
+                <div v-else>
+                  <p class="error-message">Бажання з таким ID не знайдено.</p>
+                  <a href="/" data-link>Повернутися на головну</a>
+                </div>
+              </div>
+
+              <template v-else>
+                <wish-item
+                  v-for="wish in visibleWishes"
+                  :key="wish.id"
+                  :id="wish.id"
+                  :title="wish.title"
+                  :price="wish.price"
+                  :priority="wish.priority"
+                  :url="wish.url"
+                  :purchased="wish.purchased"
+                  :saved-amount="savedAmount"
+                  @toggle="toggleWish"
+                  @delete="deleteWish"
+                ></wish-item>
+              </template>
+            </template>
           </div>
         </section>
       </main>
@@ -124,7 +165,6 @@
         </div>
       </aside>
     </div>
-
 
     <footer>
       <p>Шевчук Крістіна, ПВЗ, 2026</p>
